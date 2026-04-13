@@ -1,65 +1,102 @@
-import Image from "next/image";
+import Link from "next/link";
+import FeaturedSlider from "@/app/components/home/FeaturedSlider";
+import HeroShowcaseSlider from "@/app/components/home/HeroShowcaseSlider";
+import { getProducts, getWeeklyBestProducts, toKoreanCategoryLabel, type UiProduct } from "@/lib/products";
 
-export default function Home() {
+function HomeProductCard({ id, name, priceLabel, reviewCount, subcategory, keyword, image, badge }: UiProduct) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <article className="group">
+      <Link href={`/products/${id}`} className="block">
+        <div className="relative overflow-hidden bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200">
+          {badge ? (
+            <span className="absolute left-2 top-2 z-10 rounded bg-black px-2 py-1 text-[10px] font-bold tracking-wide text-white">
+              {badge}
+            </span>
+          ) : null}
+
+          <div className="aspect-[3/4] overflow-hidden transition duration-300 group-hover:scale-[1.02]">
+            {image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={image} alt={name} className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full items-center justify-center text-center">
+                <p className="text-[11px] font-semibold tracking-[0.16em] text-slate-500">OKKANE EDIT</p>
+              </div>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="mt-3">
+          <h3 className="text-sm font-semibold leading-5 text-slate-900">{name}</h3>
+          <p className="mt-1 text-lg font-bold text-slate-900">{priceLabel}</p>
+          <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+            <span>리뷰 {reviewCount}</span>
+            <span>{toKoreanCategoryLabel(subcategory || keyword)}</span>
+          </div>
         </div>
-      </main>
+      </Link>
+    </article>
+  );
+}
+
+function HomeSectionTitle({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="text-center">
+      <h2 className="text-2xl font-semibold uppercase tracking-[0.18em] text-slate-900">{title}</h2>
+      <p className="mt-3 text-sm text-slate-500">{description}</p>
+    </div>
+  );
+}
+
+export default async function HomePage() {
+  const [weeklyBestProducts, newArrivalProducts] = await Promise.all([getWeeklyBestProducts(8), getProducts()]);
+
+  const bestItems: UiProduct[] = weeklyBestProducts.map((product, index) => ({
+    ...product,
+    badge: product.badge ?? (index < 8 ? "BEST" : undefined),
+  }));
+
+  return (
+    <div className="space-y-20 pb-20">
+      <HeroShowcaseSlider />
+
+      <FeaturedSlider items={newArrivalProducts.slice(0, 8)} />
+
+      <section className="space-y-7 py-16">
+        <HomeSectionTitle title="WEEKLY BEST" description="이번 주 실시간 베스트 아이템" />
+        <div className="grid gap-x-5 gap-y-10 md:grid-cols-4">
+          {bestItems.map((item) => (
+            <HomeProductCard key={item.id} {...item} />
+          ))}
+        </div>
+      </section>
+
+      <section className="py-16">
+        <div className="rounded-xl bg-slate-900 px-8 py-14 text-white shadow-sm">
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-300">Special Event</p>
+            <h2 className="mt-3 text-2xl font-semibold uppercase tracking-[0.18em]">Members Only Season-Off 10%</h2>
+            <p className="mt-3 text-sm text-slate-300">
+              Enjoy a welcome coupon and limited weekend benefits prepared for the new season.
+            </p>
+          </div>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <button type="button" className="rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-900">
+              View Promotion
+            </button>
+            <button type="button" className="rounded-lg border border-white/60 px-6 py-3 text-sm font-semibold text-white">
+              Get Coupon
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer className="rounded-xl bg-white px-8 py-10 shadow-sm">
+        <h3 className="text-lg font-bold text-slate-900">OKKANE STYLE SHOP</h3>
+        <p className="mt-3 text-sm text-slate-700">대표: 홍길동 | 사업자등록번호: 123-45-67890</p>
+        <p className="mt-1 text-sm text-slate-700">고객센터: 1588-0000 (평일 10:00 - 17:00)</p>
+        <p className="mt-1 text-sm text-slate-500">서울특별시 강남구 테헤란로 00길 00</p>
+      </footer>
     </div>
   );
 }
