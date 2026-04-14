@@ -1,4 +1,5 @@
 import type { UiProductDetail } from "@/lib/products";
+import { DELIVERY_SCHEDULE_TEXT, RETURN_POLICY_TEXT, SHIPPING_POLICY_TEXT } from "@/lib/sitePolicy";
 
 type ProductDetailTabsProps = {
   product: UiProductDetail;
@@ -64,16 +65,15 @@ export default function ProductDetailTabs({ product }: ProductDetailTabsProps) {
         <div>
           <h3 className="font-bold text-slate-900">배송 안내</h3>
           <ul className="mt-2 list-disc space-y-1 pl-4">
-            <li>기본 배송비는 3,000원입니다.</li>
-            <li>30,000원 이상 구매 시 무료배송이 적용됩니다.</li>
-            <li>결제 완료 후 평균 1~3영업일 내 출고됩니다.</li>
+            <li>{SHIPPING_POLICY_TEXT}</li>
+            <li>{DELIVERY_SCHEDULE_TEXT}</li>
             <li>도서산간 지역은 추가 배송비가 발생할 수 있습니다.</li>
           </ul>
         </div>
         <div>
           <h3 className="font-bold text-slate-900">교환 / 반품 안내</h3>
           <ul className="mt-2 list-disc space-y-1 pl-4">
-            <li>상품 수령 후 7일 이내 교환 및 반품 접수가 가능합니다.</li>
+            <li>{RETURN_POLICY_TEXT}</li>
             <li>단순 변심에 의한 교환/반품 배송비는 고객 부담입니다.</li>
             <li>상품 훼손, 착용 흔적, 택 제거 시 교환/반품이 제한될 수 있습니다.</li>
             <li>자세한 문의는 고객센터를 통해 접수 부탁드립니다.</li>

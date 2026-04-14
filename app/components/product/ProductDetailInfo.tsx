@@ -1,9 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { UiProductDetail } from "@/lib/products";
+import { toKoreanCategoryLabel, type UiProductDetail } from "@/lib/products";
 import { addCartItem } from "@/lib/cart";
+import { DELIVERY_SCHEDULE_TEXT, SHIPPING_POLICY_TEXT } from "@/lib/sitePolicy";
 
 type ProductDetailInfoProps = {
   product: UiProductDetail;
@@ -97,10 +98,10 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div className="border-b border-slate-200 pb-6">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">{product.brand}</p>
+        <div className="mb-3 flex items-center justify-between">
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400">{product.brand}</p>
 
           <div className="flex items-center gap-1.5 text-slate-500">
             <button type="button" onClick={handleShare} aria-label="공유" className="rounded-full p-1.5 transition hover:bg-slate-100">
@@ -123,8 +124,15 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
           </div>
         </div>
 
-        <h1 className="text-[30px] font-semibold leading-tight text-slate-900">{product.name}</h1>
+        <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.01em] text-slate-900">{product.name}</h1>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span className="rounded-full bg-slate-100 px-2.5 py-1">★ {product.rating.toFixed(1)}</span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1">리뷰 {product.reviewCount.toLocaleString("ko-KR")}</span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1">사이즈 {product.sizeRange}</span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1">{toKoreanCategoryLabel(product.subcategory || product.category)}</span>
+        </div>
         <p className="mt-3 text-sm leading-6 text-slate-500">{summaryDescription}</p>
+
         {isCopied ? <p className="mt-2 text-xs text-slate-500">상품 링크가 복사되었습니다.</p> : null}
         {isAddedToCart ? <p className="mt-1 text-xs text-slate-500">장바구니에 상품이 담겼습니다.</p> : null}
         {cartError ? <p className="mt-1 text-xs text-rose-500">{cartError}</p> : null}
@@ -133,21 +141,21 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
       <div className="space-y-4 border-b border-slate-200 pb-6">
         <div className="flex items-end justify-between">
           <p className="text-sm text-slate-500">판매가</p>
-          <p className="text-3xl font-semibold text-slate-900">{product.priceLabel}</p>
+          <p className="text-[32px] font-semibold tracking-[-0.01em] text-slate-900">{product.priceLabel}</p>
         </div>
 
-        <div className="space-y-2 text-sm text-slate-600">
+        <div className="space-y-2.5 text-sm text-slate-600">
           <p className="flex items-center justify-between">
             <span>추가 적립금</span>
             <span className="font-medium text-slate-900">{savingPointLabel}</span>
           </p>
           <p className="flex items-center justify-between">
             <span>배송비</span>
-            <span className="font-medium text-slate-900">2,500원 (30,000원 이상 무료배송)</span>
+            <span className="font-medium text-slate-900">{SHIPPING_POLICY_TEXT}</span>
           </p>
           <p className="flex items-center justify-between">
             <span>출고 일정</span>
-            <span className="font-medium text-slate-900">평일 오후 2시 이전 주문 시 당일 출고</span>
+            <span className="font-medium text-slate-900">{DELIVERY_SCHEDULE_TEXT}</span>
           </p>
           <p className="flex items-center justify-between">
             <span>무이자 할부</span>
@@ -165,14 +173,14 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
               setSelectedOption(event.target.value);
               setOptionError(false);
             }}
-            className="w-full border border-slate-300 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-slate-500"
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-slate-500"
           >
             <option value="">옵션을 선택해주세요</option>
-            <option value="FREE">FREE</option>
+            <option value={product.sizeRange}>{product.sizeRange}</option>
           </select>
 
           {selectedOption ? (
-            <div className="mt-2 flex items-center justify-between border border-slate-200 px-3 py-2 text-sm text-slate-700">
+            <div className="mt-2 flex items-center justify-between rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-700">
               <span>{selectedOption}</span>
               <span>선택됨</span>
             </div>
@@ -183,7 +191,7 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
 
         <div className="flex items-center justify-between">
           <p className="text-sm text-slate-500">수량</p>
-          <div className="flex items-center border border-slate-300">
+          <div className="flex items-center rounded-md border border-slate-300">
             <button
               type="button"
               onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
@@ -215,11 +223,11 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
           <button
             type="button"
             onClick={handleAddToCart}
-            className="h-12 border border-slate-300 text-sm font-medium text-slate-800 transition hover:bg-slate-100"
+            className="h-12 rounded-md border border-slate-300 text-sm font-medium text-slate-800 transition hover:bg-slate-100"
           >
             장바구니 담기
           </button>
-          <button type="button" onClick={handleBuyNow} className="h-12 bg-slate-900 text-sm font-medium text-white transition hover:bg-black">
+          <button type="button" onClick={handleBuyNow} className="h-12 rounded-md bg-slate-900 text-sm font-medium text-white transition hover:bg-black">
             바로 구매
           </button>
         </div>
@@ -227,7 +235,7 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
 
       {showCartConfirm ? (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-sm space-y-4 bg-white p-6 text-center shadow-lg">
+          <div className="w-full max-w-sm space-y-4 rounded-lg bg-white p-6 text-center shadow-lg">
             <p className="text-sm font-medium text-slate-900">장바구니에 상품이 담겼습니다.</p>
             <p className="text-sm text-slate-500">장바구니로 이동하시겠습니까?</p>
             <div className="grid grid-cols-2 gap-2">
@@ -237,7 +245,7 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
                   setShowCartConfirm(false);
                   setIsAddedToCart(false);
                 }}
-                className="h-11 border border-slate-300 text-sm text-slate-700"
+                className="h-11 rounded-md border border-slate-300 text-sm text-slate-700"
               >
                 쇼핑 계속하기
               </button>
@@ -248,7 +256,7 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
                   setIsAddedToCart(false);
                   router.push("/cart");
                 }}
-                className="h-11 bg-slate-900 text-sm text-white"
+                className="h-11 rounded-md bg-slate-900 text-sm text-white"
               >
                 장바구니 이동
               </button>

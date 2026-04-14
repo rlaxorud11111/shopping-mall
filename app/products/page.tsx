@@ -88,7 +88,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
       <section className="space-y-2 py-4">
         <div className="text-center">
-          <h2 className="text-2xl font-medium uppercase tracking-[0.18em] text-slate-900">BEST ITEMS</h2>
+          <h2 className="text-2xl font-medium uppercase tracking-[0.18em] text-slate-900">BEST 상품</h2>
         </div>
         <BestItemsSlider key={`${currentCategory ?? "all"}-${currentSubcategory ?? "all"}`} items={bestItems} />
       </section>

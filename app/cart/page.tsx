@@ -9,6 +9,7 @@ import ProductSlider from "@/app/components/product/ProductSlider";
 import InstagramSection from "@/app/components/common/InstagramSection";
 import { calculateCartTotal, getCartItems, migrateLocalCartToSupabase, removeCartItem, type CartItem, updateCartItemQuantity } from "@/lib/cart";
 import { createOrderFromCart } from "@/lib/order";
+import { FREE_SHIPPING_MIN, SHIPPING_FEE } from "@/lib/sitePolicy";
 
 const numberFormatter = new Intl.NumberFormat("ko-KR");
 
@@ -46,7 +47,7 @@ export default function CartPage() {
   );
 
   const totalPrice = useMemo(() => calculateCartTotal(selectedItems), [selectedItems]);
-  const shippingFee = totalPrice >= 30000 || totalPrice === 0 ? 0 : 2500;
+  const shippingFee = totalPrice >= FREE_SHIPPING_MIN || totalPrice === 0 ? 0 : SHIPPING_FEE;
   const finalPrice = totalPrice + shippingFee;
   const isAllSelected = items.length > 0 && selectedItemKeys.length === items.length;
 
@@ -116,6 +117,7 @@ export default function CartPage() {
     <section className="space-y-10 pb-28 md:pb-12">
       <div className="space-y-3">
         <h1 className="text-3xl font-semibold text-slate-900">장바구니</h1>
+        <p className="text-sm text-slate-500">상품 확인 후 배송/결제 정보를 입력하면 주문이 생성됩니다.</p>
         <CartHeaderMenu />
       </div>
 
@@ -135,8 +137,9 @@ export default function CartPage() {
         />
 
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-          <div className="border border-slate-200 p-4 md:p-5">
+          <div className="rounded-xl border border-slate-200 p-4 md:p-5">
             <h2 className="text-base font-semibold text-slate-900">배송 / 결제 정보</h2>
+            <p className="mt-1 text-xs text-slate-500">실제 결제 연동 전 단계이며, 입력한 정보로 주문내역을 확인할 수 있습니다.</p>
             <div className="mt-4 grid gap-3 text-sm md:grid-cols-2">
               <div className="space-y-1 md:col-span-1">
                 <label className="text-slate-500">수령인</label>

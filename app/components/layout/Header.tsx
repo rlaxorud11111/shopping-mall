@@ -135,7 +135,7 @@ export default function Header() {
         <div className="flex w-full items-center justify-between gap-4 px-4 py-3">
           <div className="flex min-w-0 items-center gap-4">
             <Link href="/" className="whitespace-nowrap text-xl font-extrabold tracking-wide text-slate-900">
-              OKKANE STYLE SHOP
+              Mozae
             </Link>
 
             <button
@@ -196,7 +196,7 @@ export default function Header() {
         <>
           <div className="flex w-full items-center justify-between pl-10 pr-4 py-5">
             <Link href="/" className="text-2xl font-extrabold tracking-wide text-slate-900">
-              OKKANE STYLE SHOP
+              Mozae
             </Link>
 
             <div className="flex items-center gap-4 text-slate-700">

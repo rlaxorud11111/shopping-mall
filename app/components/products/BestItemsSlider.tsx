@@ -62,7 +62,7 @@ export default function BestItemsSlider({ items }: BestItemsSliderProps) {
   };
 
   if (items.length === 0) {
-    return <p className="text-center text-sm text-slate-500">No best items in this category yet.</p>;
+    return <p className="text-center text-sm text-slate-500">BEST 상품이 아직 없습니다.</p>;
   }
 
   return (
@@ -73,7 +73,7 @@ export default function BestItemsSlider({ items }: BestItemsSliderProps) {
           onClick={handlePrev}
           className="rounded-full border border-slate-300 bg-white p-2 text-slate-700 transition hover:bg-slate-100 disabled:opacity-40"
           disabled={!canSlide}
-          aria-label="Previous best items"
+          aria-label="이전 BEST 상품"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
             <path d="m15 18-6-6 6-6" />
@@ -84,7 +84,7 @@ export default function BestItemsSlider({ items }: BestItemsSliderProps) {
           onClick={handleNext}
           className="rounded-full bg-slate-900 p-2 text-white transition hover:bg-black disabled:opacity-40"
           disabled={!canSlide}
-          aria-label="Next best items"
+          aria-label="다음 BEST 상품"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
             <path d="m9 18 6-6-6-6" />

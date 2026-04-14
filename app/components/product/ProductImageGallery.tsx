@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 
@@ -24,9 +24,10 @@ export default function ProductImageGallery({ images, productName, mainImage }: 
 
   if (normalizedImages.length === 0) {
     return (
-      <div className="flex h-[560px] flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200 text-center lg:h-[640px]">
-        <p className="text-xs font-semibold tracking-[0.16em] text-slate-500">PRODUCT IMAGE</p>
-        <p className="mt-2 text-sm text-slate-400">등록된 상세 이미지가 없습니다.</p>
+      <div className="flex h-[560px] flex-col items-center justify-center rounded-xl border border-slate-200 bg-gradient-to-br from-slate-100 via-slate-50 to-slate-100 text-center lg:h-[640px]">
+        <div className="h-12 w-12 rounded-full border border-slate-300/80" />
+        <p className="mt-3 text-[11px] tracking-[0.16em] text-slate-400">PRODUCT IMAGE</p>
+        <p className="mt-1 text-sm text-slate-400">등록된 상세 이미지가 없습니다.</p>
       </div>
     );
   }
@@ -43,7 +44,7 @@ export default function ProductImageGallery({ images, productName, mainImage }: 
 
   return (
     <div className="space-y-3">
-      <div className="relative overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-200">
+      <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={activeImage} alt={productName} className="h-[560px] w-full object-cover lg:h-[640px]" />
 
@@ -53,7 +54,7 @@ export default function ProductImageGallery({ images, productName, mainImage }: 
               type="button"
               onClick={handlePrev}
               aria-label="이전 이미지"
-              className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white transition hover:bg-black/75"
+              className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-2 text-white transition hover:bg-black/75"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
                 <path d="m15 18-6-6 6-6" />
@@ -63,7 +64,7 @@ export default function ProductImageGallery({ images, productName, mainImage }: 
               type="button"
               onClick={handleNext}
               aria-label="다음 이미지"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white transition hover:bg-black/75"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-2 text-white transition hover:bg-black/75"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
                 <path d="m9 18 6-6-6-6" />
@@ -79,7 +80,7 @@ export default function ProductImageGallery({ images, productName, mainImage }: 
             key={`${image}-${index}`}
             type="button"
             onClick={() => setActiveIndex(index)}
-            className={`overflow-hidden rounded-lg border transition ${
+            className={`overflow-hidden rounded-md border transition ${
               index === activeIndex ? "border-slate-900" : "border-slate-200 hover:border-slate-400"
             }`}
             aria-label={`${index + 1}번 이미지 보기`}

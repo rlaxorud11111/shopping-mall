@@ -93,9 +93,9 @@ export default function FeaturedSlider({ items }: FeaturedSliderProps) {
   return (
     <section className="space-y-6 py-16">
       <div className="relative text-center">
-        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-slate-500">Weekly Selection</p>
-        <h2 className="mt-2 text-[28px] font-semibold uppercase tracking-[0.14em] text-slate-900">NEW ARRIVALS</h2>
-        <p className="mt-2 text-[13px] text-slate-500">매일 업데이트 되는 신상품 · 5일간 10% 할인</p>
+        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-slate-500">신상품</p>
+        <h2 className="mt-2 text-[28px] font-semibold uppercase tracking-[0.14em] text-slate-900">NEW ITEMS</h2>
+        <p className="mt-2 text-[13px] text-slate-500">매일 업데이트 되는 신상품</p>
 
         <div className="absolute right-0 top-1/2 hidden -translate-y-1/2 items-center gap-1.5 md:flex">
           <button
@@ -138,7 +138,7 @@ export default function FeaturedSlider({ items }: FeaturedSliderProps) {
                       <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full items-center justify-center text-center">
-                        <p className="text-[10px] font-semibold tracking-[0.14em] text-slate-500">OKKANE EDIT</p>
+                        <p className="text-[10px] font-semibold tracking-[0.14em] text-slate-500">MOZAE EDIT</p>
                       </div>
                     )}
                   </div>
