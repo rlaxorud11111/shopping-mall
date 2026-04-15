@@ -1,5 +1,6 @@
-import { getSupabaseClient } from "@/lib/supabase";
 import { toPriceLabel } from "@/lib/products";
+import { assertStockAvailable } from "@/lib/stock";
+import { getSupabaseClient } from "@/lib/supabase";
 
 export type CartItem = {
   cartItemId?: string;
@@ -11,6 +12,8 @@ export type CartItem = {
   image?: string;
   option: string;
   quantity: number;
+  isSoldOut?: boolean;
+  availableQuantity?: number;
 };
 
 type CartItemRow = {
@@ -109,10 +112,65 @@ function mapCartRowsToItems(rows: CartItemRow[]): CartItem[] {
       image: rawProduct.image_url ?? undefined,
       option: row.option_value,
       quantity: row.quantity,
+      isSoldOut: false,
+      availableQuantity: undefined,
     });
   }
 
   return mapped;
+}
+
+async function applyCartStockStates(items: CartItem[]) {
+  const supabase = getSupabaseClient();
+  if (!supabase || items.length === 0) return items;
+
+  const productIds = Array.from(new Set(items.map((item) => item.id)));
+
+  const [productStocksResult, optionStocksResult] = await Promise.all([
+    supabase.from("product_stocks").select("product_id,stock_quantity,is_sold_out").in("product_id", productIds),
+    supabase.from("product_option_stocks").select("product_id,option_value,stock_quantity,is_sold_out").in("product_id", productIds),
+  ]);
+
+  const productStockRows = productStocksResult.error ? [] : productStocksResult.data ?? [];
+  const optionStockRows = optionStocksResult.error ? [] : optionStocksResult.data ?? [];
+
+  const productStockMap = new Map(productStockRows.map((row) => [row.product_id, row]));
+  const optionStockMap = new Map(optionStockRows.map((row) => [`${row.product_id}::${row.option_value}`, row]));
+  const optionProductSet = new Set(optionStockRows.map((row) => row.product_id));
+
+  return items.map((item) => {
+    const optionKey = `${item.id}::${item.option}`;
+    const optionRow = optionStockMap.get(optionKey);
+
+    if (optionRow) {
+      const availableQuantity = typeof optionRow.stock_quantity === "number" ? optionRow.stock_quantity : 0;
+      const isSoldOut = optionRow.is_sold_out === true || availableQuantity <= 0;
+
+      return {
+        ...item,
+        isSoldOut,
+        availableQuantity,
+      };
+    }
+
+    if (optionProductSet.has(item.id)) {
+      return {
+        ...item,
+        isSoldOut: true,
+        availableQuantity: 0,
+      };
+    }
+
+    const productRow = productStockMap.get(item.id);
+    const availableQuantity = typeof productRow?.stock_quantity === "number" ? productRow.stock_quantity : 0;
+    const isSoldOut = productRow?.is_sold_out === true || availableQuantity <= 0;
+
+    return {
+      ...item,
+      isSoldOut,
+      availableQuantity,
+    };
+  });
 }
 
 async function getSupabaseCartItems(userId: string) {
@@ -129,7 +187,8 @@ async function getSupabaseCartItems(userId: string) {
     throw new Error(`Failed to load cart items: ${error.message}`);
   }
 
-  return mapCartRowsToItems((data ?? []) as CartItemRow[]);
+  const mapped = mapCartRowsToItems((data ?? []) as CartItemRow[]);
+  return applyCartStockStates(mapped);
 }
 
 export async function migrateLocalCartToSupabase() {
@@ -207,15 +266,17 @@ export async function addCartItem(nextItem: CartItem): Promise<CartItem[]> {
   }
 
   if (existingRow) {
-    const { error: updateError } = await supabase
-      .from("cart_items")
-      .update({ quantity: existingRow.quantity + nextItem.quantity })
-      .eq("id", existingRow.id);
+    const nextQuantity = existingRow.quantity + nextItem.quantity;
+    await assertStockAvailable(supabase, nextItem.id, nextItem.option, nextQuantity);
+
+    const { error: updateError } = await supabase.from("cart_items").update({ quantity: nextQuantity }).eq("id", existingRow.id);
 
     if (updateError) {
       throw new Error(`Failed to update cart item: ${updateError.message}`);
     }
   } else {
+    await assertStockAvailable(supabase, nextItem.id, nextItem.option, nextItem.quantity);
+
     const { error: insertError } = await supabase.from("cart_items").insert({
       user_id: userId,
       product_id: nextItem.id,
@@ -261,10 +322,10 @@ export async function updateCartItemQuantity(id: string, option: string, quantit
   }
 
   if (matched) {
-    const { error: updateError } = await supabase
-      .from("cart_items")
-      .update({ quantity: Math.max(1, quantity) })
-      .eq("id", matched.id);
+    const nextQuantity = Math.max(1, quantity);
+    await assertStockAvailable(supabase, id, option, nextQuantity);
+
+    const { error: updateError } = await supabase.from("cart_items").update({ quantity: nextQuantity }).eq("id", matched.id);
 
     if (updateError) {
       throw new Error(`Failed to update cart item: ${updateError.message}`);

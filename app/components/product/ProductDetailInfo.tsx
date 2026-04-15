@@ -33,6 +33,18 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
   const [optionError, setOptionError] = useState(false);
   const [cartError, setCartError] = useState("");
 
+  const optionItems = useMemo(
+    () => product.optionStocks.map((option) => ({ ...option, label: option.isSoldOut ? `${option.value} (품절)` : option.value })),
+    [product.optionStocks],
+  );
+
+  const selectedOptionStock = useMemo(
+    () => optionItems.find((option) => option.value === selectedOption) ?? null,
+    [optionItems, selectedOption],
+  );
+
+  const allOptionsSoldOut = useMemo(() => optionItems.length > 0 && optionItems.every((option) => option.isSoldOut), [optionItems]);
+
   const totalPriceLabel = useMemo(() => {
     const total = product.price * quantity;
     return `₩${new Intl.NumberFormat("ko-KR").format(total)}`;
@@ -48,6 +60,19 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
   const handleAddToCart = async () => {
     if (!selectedOption) {
       setOptionError(true);
+      setCartError("옵션을 선택해주세요.");
+      return false;
+    }
+
+    if (!selectedOptionStock || selectedOptionStock.isSoldOut || selectedOptionStock.stockQuantity <= 0) {
+      setOptionError(true);
+      setCartError("선택한 옵션은 품절입니다.");
+      return false;
+    }
+
+    if (quantity > selectedOptionStock.stockQuantity) {
+      setOptionError(true);
+      setCartError(`선택한 옵션의 재고는 ${selectedOptionStock.stockQuantity}개입니다.`);
       return false;
     }
 
@@ -98,13 +123,19 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
   };
 
   return (
-    <div className="space-y-7">
-      <div className="border-b border-slate-200 pb-6">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400">{product.brand}</p>
+
+    <div className="space-y-10">
+      <div className="space-y-5 border-b border-slate-200 pb-8">
+        <div className="flex items-start justify-between">
+          <div>
+
+
+            <p className="text-xs font-normal uppercase tracking-[0.2em] text-slate-400">{product.brand}</p>
+            <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight text-slate-900">{product.name}</h1>
+          </div>
 
           <div className="flex items-center gap-1.5 text-slate-500">
-            <button type="button" onClick={handleShare} aria-label="공유" className="rounded-full p-1.5 transition hover:bg-slate-100">
+            <button type="button" onClick={handleShare} aria-label="공유" className="rounded-full p-2 transition-colors hover:bg-slate-100 hover:text-slate-900">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
                 <path d="M8 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1h-7" />
                 <path d="M5 15 15 5" />
@@ -115,7 +146,7 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
               type="button"
               onClick={() => setIsLiked((prev) => !prev)}
               aria-label="찜"
-              className={`rounded-full p-1.5 transition hover:bg-slate-100 ${isLiked ? "text-rose-500" : "text-slate-500"}`}
+              className={`rounded-full p-2 transition-colors hover:bg-slate-100 ${isLiked ? "text-rose-500" : "text-slate-500 hover:text-slate-900"}`}
             >
               <svg viewBox="0 0 24 24" fill={isLiked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
                 <path d="M12 21s-7-4.6-9.2-8.1C1 10.3 2.1 7 5.4 6.1 7.5 5.5 9.7 6.3 11 7.9c1.3-1.6 3.5-2.4 5.6-1.8 3.3.9 4.4 4.2 2.6 6.8C19 16.4 12 21 12 21Z" />
@@ -124,27 +155,29 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
           </div>
         </div>
 
-        <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.01em] text-slate-900">{product.name}</h1>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          <span className="rounded-full bg-slate-100 px-2.5 py-1">★ {product.rating.toFixed(1)}</span>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1">리뷰 {product.reviewCount.toLocaleString("ko-KR")}</span>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1">사이즈 {product.sizeRange}</span>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1">{toKoreanCategoryLabel(product.subcategory || product.category)}</span>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span className="rounded-full border border-slate-200 px-3 py-1">★ {product.rating.toFixed(1)}</span>
+          <span className="rounded-full border border-slate-200 px-3 py-1">리뷰 {product.reviewCount.toLocaleString("ko-KR")}</span>
+          <span className="rounded-full border border-slate-200 px-3 py-1">사이즈 {product.sizeRange}</span>
+          <span className="rounded-full border border-slate-200 px-3 py-1">{toKoreanCategoryLabel(product.subcategory || product.category)}</span>
         </div>
-        <p className="mt-3 text-sm leading-6 text-slate-500">{summaryDescription}</p>
 
-        {isCopied ? <p className="mt-2 text-xs text-slate-500">상품 링크가 복사되었습니다.</p> : null}
-        {isAddedToCart ? <p className="mt-1 text-xs text-slate-500">장바구니에 상품이 담겼습니다.</p> : null}
-        {cartError ? <p className="mt-1 text-xs text-rose-500">{cartError}</p> : null}
+
+        <p className="text-sm leading-6 text-slate-500">{summaryDescription}</p>
+
+        {isCopied ? <p className="text-xs text-slate-500">상품 링크가 복사되었습니다.</p> : null}
+        {isAddedToCart ? <p className="text-xs text-slate-500">장바구니에 상품이 담겼습니다.</p> : null}
+        {cartError ? <p className="text-xs text-rose-500">{cartError}</p> : null}
       </div>
 
-      <div className="space-y-4 border-b border-slate-200 pb-6">
+      <div className="space-y-4 border-b border-slate-200 pb-8">
         <div className="flex items-end justify-between">
           <p className="text-sm text-slate-500">판매가</p>
-          <p className="text-[32px] font-semibold tracking-[-0.01em] text-slate-900">{product.priceLabel}</p>
+
+          <p className="text-3xl font-bold tracking-tight text-slate-900">{product.priceLabel}</p>
         </div>
 
-        <div className="space-y-2.5 text-sm text-slate-600">
+        <div className="space-y-2 text-sm text-slate-600">
           <p className="flex items-center justify-between">
             <span>추가 적립금</span>
             <span className="font-medium text-slate-900">{savingPointLabel}</span>
@@ -164,47 +197,65 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
         </div>
       </div>
 
-      <div className="space-y-5">
-        <div>
-          <p className="mb-2 text-sm text-slate-500">옵션 선택</p>
+
+      <div className="space-y-7">
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-slate-700">옵션 선택</p>
           <select
             value={selectedOption}
             onChange={(event) => {
               setSelectedOption(event.target.value);
               setOptionError(false);
+              setCartError("");
+              setQuantity(1);
             }}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-slate-500"
+            className="h-14 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition-colors focus:border-slate-900"
           >
             <option value="">옵션을 선택해주세요</option>
-            <option value={product.sizeRange}>{product.sizeRange}</option>
+            {optionItems.map((option) => (
+              <option key={option.value} value={option.value} disabled={option.isSoldOut}>
+                {option.label}
+              </option>
+            ))}
           </select>
 
           {selectedOption ? (
-            <div className="mt-2 flex items-center justify-between rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-700">
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700">
               <span>{selectedOption}</span>
-              <span>선택됨</span>
+              <span className="text-slate-500">
+                {selectedOptionStock ? (selectedOptionStock.isSoldOut ? "품절" : `재고 ${selectedOptionStock.stockQuantity}개`) : "선택됨"}
+              </span>
             </div>
           ) : null}
 
-          {optionError ? <p className="mt-2 text-xs text-rose-500">사이즈(옵션)를 먼저 선택해주세요.</p> : null}
+          {optionError ? <p className="text-xs text-rose-500">사이즈(옵션)를 먼저 선택해주세요.</p> : null}
+          {allOptionsSoldOut ? <p className="text-xs font-medium text-rose-600">현재 모든 옵션이 품절입니다.</p> : null}
         </div>
 
         <div className="flex items-center justify-between">
-          <p className="text-sm text-slate-500">수량</p>
-          <div className="flex items-center rounded-md border border-slate-300">
+          <p className="text-sm font-medium text-slate-700">수량</p>
+
+          <div className="flex items-center rounded-xl border border-slate-200">
             <button
               type="button"
               onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-              className="h-10 w-10 text-base text-slate-700 transition hover:bg-slate-100"
+
+              className="h-12 w-12 text-base text-slate-700 transition-colors hover:bg-slate-50"
               aria-label="수량 감소"
             >
               -
             </button>
-            <div className="flex h-10 min-w-12 items-center justify-center border-x border-slate-300 px-3 text-sm text-slate-900">{quantity}</div>
+
+            <div className="flex h-12 min-w-12 items-center justify-center border-x border-slate-200 px-3 text-sm font-medium text-slate-900">{quantity}</div>
             <button
               type="button"
-              onClick={() => setQuantity((prev) => prev + 1)}
-              className="h-10 w-10 text-base text-slate-700 transition hover:bg-slate-100"
+              onClick={() =>
+                setQuantity((prev) => {
+                  const max = selectedOptionStock?.stockQuantity && selectedOptionStock.stockQuantity > 0 ? selectedOptionStock.stockQuantity : 99;
+                  return Math.min(max, prev + 1);
+                })
+              }
+              className="h-12 w-12 text-base text-slate-700 transition-colors hover:bg-slate-50"
               aria-label="수량 증가"
             >
               +
@@ -213,7 +264,7 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
         </div>
 
         {selectedOption ? (
-          <div className="flex items-center justify-between border-t border-slate-200 pt-4">
+          <div className="flex items-center justify-between border-t border-slate-200 pt-5">
             <p className="text-sm text-slate-500">총 상품 금액</p>
             <p className="text-2xl font-semibold text-slate-900">{totalPriceLabel}</p>
           </div>
@@ -223,19 +274,27 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
           <button
             type="button"
             onClick={handleAddToCart}
-            className="h-12 rounded-md border border-slate-300 text-sm font-medium text-slate-800 transition hover:bg-slate-100"
+            disabled={allOptionsSoldOut}
+            className="h-14 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            장바구니 담기
+            {allOptionsSoldOut ? "품절" : "장바구니 담기"}
           </button>
-          <button type="button" onClick={handleBuyNow} className="h-12 rounded-md bg-slate-900 text-sm font-medium text-white transition hover:bg-black">
-            바로 구매
+
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            disabled={allOptionsSoldOut}
+            className="h-14 rounded-xl bg-slate-900 text-sm font-medium text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {allOptionsSoldOut ? "품절" : "바로 구매"}
           </button>
+
         </div>
       </div>
 
       {showCartConfirm ? (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-sm space-y-4 rounded-lg bg-white p-6 text-center shadow-lg">
+          <div className="w-full max-w-sm space-y-4 rounded-xl bg-white p-6 text-center shadow-lg">
             <p className="text-sm font-medium text-slate-900">장바구니에 상품이 담겼습니다.</p>
             <p className="text-sm text-slate-500">장바구니로 이동하시겠습니까?</p>
             <div className="grid grid-cols-2 gap-2">
@@ -245,7 +304,7 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
                   setShowCartConfirm(false);
                   setIsAddedToCart(false);
                 }}
-                className="h-11 rounded-md border border-slate-300 text-sm text-slate-700"
+                className="h-11 rounded-xl border border-slate-300 text-sm text-slate-700"
               >
                 쇼핑 계속하기
               </button>
@@ -256,7 +315,7 @@ export default function ProductDetailInfo({ product }: ProductDetailInfoProps) {
                   setIsAddedToCart(false);
                   router.push("/cart");
                 }}
-                className="h-11 rounded-md bg-slate-900 text-sm text-white"
+                className="h-11 rounded-xl bg-slate-900 text-sm text-white"
               >
                 장바구니 이동
               </button>

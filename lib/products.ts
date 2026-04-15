@@ -51,12 +51,36 @@ export type UiProduct = {
   createdAt: string;
 };
 
+export type ProductOptionAvailability = {
+  value: string;
+  stockQuantity: number;
+  isSoldOut: boolean;
+};
+
 export type UiProductDetail = UiProduct & {
   images: string[];
   mainImage: string | null;
+  galleryImages: string[];
+  detailImages: string[];
+  optionStocks: ProductOptionAvailability[];
+  isSoldOut: boolean;
+};
+
+export type ProductReview = {
+  id: string;
+  content: string;
+  rating: number;
+  createdAt: string;
+  reviewerName: string;
+  purchaseSize: string;
+  imageUrl: string | null;
+  imageUrls: string[];
 };
 
 const numberFormatter = new Intl.NumberFormat("ko-KR");
+const ANONYMOUS_REVIEW_MARKER = "[[ANON]]";
+const NAME_REVIEW_MARKER_PREFIX = "[[NAME:";
+const SIZE_REVIEW_MARKER_PREFIX = "[[SIZE:";
 
 const CATEGORY_LABEL_MAP: Record<string, string> = {
   tops: "상의",
@@ -149,6 +173,15 @@ function parseTextList(value: string[] | string | null | undefined) {
 
   return value
     .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function parseImageUrlField(value: string | null | undefined) {
+  if (!value) return [];
+
+  return value
+    .split(/[|;,\n]/)
     .map((item) => item.trim())
     .filter(Boolean);
 }
@@ -248,11 +281,49 @@ export async function getProductById(id: string): Promise<UiProductDetail | null
 
   if (!productData) return null;
 
-  const { data: productImagesData, error: productImagesError } = await supabase.from("product_images").select("*").eq("product_id", id);
+  const [{ data: productImagesData, error: productImagesError }, productStockResult, optionStockResult] = await Promise.all([
+    supabase.from("product_images").select("*").eq("product_id", id),
+    supabase.from("product_stocks").select("stock_quantity,is_sold_out").eq("product_id", id).maybeSingle(),
+    supabase.from("product_option_stocks").select("option_value,stock_quantity,is_sold_out").eq("product_id", id),
+  ]);
 
   if (productImagesError) {
     throw new Error(`Failed to load product images: ${productImagesError.message}`);
   }
+
+  if (productStockResult.error && !productStockResult.error.message.includes("does not exist") && !productStockResult.error.message.includes("Could not find the table")) {
+    throw new Error(`Failed to load product stock: ${productStockResult.error.message}`);
+  }
+
+  if (optionStockResult.error && !optionStockResult.error.message.includes("does not exist") && !optionStockResult.error.message.includes("Could not find the table")) {
+    throw new Error(`Failed to load option stock: ${optionStockResult.error.message}`);
+  }
+
+  const optionStockRows = optionStockResult.data ?? [];
+
+  const optionStocks: ProductOptionAvailability[] =
+    optionStockRows.length > 0
+      ? optionStockRows
+          .map((row) => {
+            const quantity = typeof row.stock_quantity === "number" ? row.stock_quantity : 0;
+            const soldOut = row.is_sold_out === true || quantity <= 0;
+
+            return {
+              value: row.option_value,
+              stockQuantity: quantity,
+              isSoldOut: soldOut,
+            };
+          })
+          .sort((a, b) => a.value.localeCompare(b.value))
+      : [
+          {
+            value: productData.size_range?.trim() || getFallbackSizeRange(productData.category),
+            stockQuantity: typeof productStockResult.data?.stock_quantity === "number" ? productStockResult.data.stock_quantity : 0,
+            isSoldOut:
+              productStockResult.data?.is_sold_out === true ||
+              (typeof productStockResult.data?.stock_quantity === "number" ? productStockResult.data.stock_quantity <= 0 : true),
+          },
+        ];
 
   const parsedImages = (productImagesData ?? [])
     .map((item) => ({
@@ -273,20 +344,151 @@ export async function getProductById(id: string): Promise<UiProductDetail | null
       return a.createdAt.localeCompare(b.createdAt);
     });
 
-  const images = parsedImages.map((item) => item.url);
-  const fallbackImage = typeof productData.image_url === "string" ? productData.image_url : null;
+  const fallbackImageUrls = parseImageUrlField(typeof productData.image_url === "string" ? productData.image_url : null);
 
-  if (images.length === 0 && fallbackImage) {
-    images.push(fallbackImage);
+  const mainCandidateImages = parsedImages.filter((item) => item.isMain).map((item) => item.url);
+  const nonMainCandidateImages = parsedImages.filter((item) => !item.isMain).map((item) => item.url);
+
+  let galleryImages = Array.from(new Set([...fallbackImageUrls, ...mainCandidateImages]));
+  let detailImages = [...nonMainCandidateImages];
+
+  if (galleryImages.length === 0 && parsedImages.length > 0) {
+    galleryImages = [parsedImages[0].url];
+    detailImages = parsedImages.slice(1).map((item) => item.url);
   }
+
+  const galleryImageSet = new Set(galleryImages);
+  detailImages = Array.from(new Set(detailImages.filter((image) => !galleryImageSet.has(image))));
+
+  const resolvedMainImage = galleryImages[0] ?? null;
 
   const product = mapDbProductToUi(productData as DbProduct);
 
   return {
     ...product,
-    images,
-    mainImage: images[0] ?? null,
+    images: galleryImages,
+    mainImage: resolvedMainImage,
+    galleryImages,
+    detailImages,
+    optionStocks,
+    isSoldOut: optionStocks.every((option) => option.isSoldOut),
   };
+}
+
+function maskCustomerName(name: string) {
+  const trimmed = name.trim();
+  if (!trimmed) return "고객";
+
+  const chars = [...trimmed];
+  if (chars.length === 1) return `${chars[0]}*`;
+  if (chars.length === 2) return `${chars[0]}*`;
+  return `${chars[0]}*${chars[chars.length - 1]}`;
+}
+
+async function resolveProfileNameMap(supabase: NonNullable<ReturnType<typeof getSupabaseClient>>, userIds: string[]) {
+  const profileColumnCandidates = ["name", "full_name", "nickname"] as const;
+
+  for (const columnName of profileColumnCandidates) {
+    const { data, error } = await supabase.from("profiles").select(`id,${columnName}`).in("id", userIds);
+
+    if (error) {
+      const isMissingColumn = error.message.includes("column") && error.message.includes("does not exist");
+      if (isMissingColumn || error.message.includes("Could not find the '")) {
+        continue;
+      }
+      return new Map<string, string>();
+    }
+
+    if (!data) {
+      return new Map<string, string>();
+    }
+
+    return new Map(
+      (data as Array<{ id: string; [key: string]: string | null }>)
+        .filter((profile) => Boolean(profile?.id))
+        .map((profile) => [profile.id, profile[columnName]?.trim() || "익명"]),
+    );
+  }
+
+  return new Map<string, string>();
+}
+
+async function getProductReviewsInternal(productId: string, options?: { maskNames?: boolean }): Promise<ProductReview[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("product_reviews")
+    .select("id,content,rating,created_at,image_url,user_id")
+    .eq("product_id", productId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    if (error.message.includes('relation "public.product_reviews" does not exist') || error.message.includes("Could not find the table")) {
+      return [];
+    }
+    console.error("getProductReviews error:", error);
+    return [];
+  }
+
+  const rows = data ?? [];
+
+  if (rows.length === 0) return [];
+
+  const userIds = Array.from(new Set(rows.map((row) => row.user_id).filter((value): value is string => typeof value === "string" && value.length > 0)));
+
+  let profileNameMap = new Map<string, string>();
+
+  if (userIds.length > 0) {
+    profileNameMap = await resolveProfileNameMap(supabase, userIds);
+  }
+
+  return rows.map((row) => {
+    const rawContent = typeof row.content === "string" ? row.content : "";
+    const isAnonymous = rawContent.startsWith(ANONYMOUS_REVIEW_MARKER);
+    let contentCursor = isAnonymous ? rawContent.slice(ANONYMOUS_REVIEW_MARKER.length) : rawContent;
+
+    let profileNameFromContent = "";
+    if (contentCursor.startsWith(NAME_REVIEW_MARKER_PREFIX)) {
+      const nameMarkerEndIndex = contentCursor.indexOf("]]", NAME_REVIEW_MARKER_PREFIX.length);
+      if (nameMarkerEndIndex > NAME_REVIEW_MARKER_PREFIX.length) {
+        profileNameFromContent = contentCursor.slice(NAME_REVIEW_MARKER_PREFIX.length, nameMarkerEndIndex).trim();
+        contentCursor = contentCursor.slice(nameMarkerEndIndex + 2);
+      }
+    }
+
+    let purchaseSize = "선택안함";
+    if (contentCursor.startsWith(SIZE_REVIEW_MARKER_PREFIX)) {
+      const markerEndIndex = contentCursor.indexOf("]]", SIZE_REVIEW_MARKER_PREFIX.length);
+      if (markerEndIndex > SIZE_REVIEW_MARKER_PREFIX.length) {
+        purchaseSize = contentCursor.slice(SIZE_REVIEW_MARKER_PREFIX.length, markerEndIndex) || "선택안함";
+        contentCursor = contentCursor.slice(markerEndIndex + 2);
+      }
+    }
+
+    const content = contentCursor;
+    const profileName = profileNameFromContent || profileNameMap.get(row.user_id) || "고객";
+    const imageUrls = parseImageUrlField(typeof row.image_url === "string" ? row.image_url : null);
+
+    return {
+      id: row.id,
+      content,
+      rating: typeof row.rating === "number" ? row.rating : 0,
+      createdAt: typeof row.created_at === "string" ? row.created_at : "",
+      reviewerName: options?.maskNames === false ? profileName : isAnonymous ? "익명" : maskCustomerName(profileName),
+      purchaseSize,
+      imageUrl: imageUrls[0] ?? null,
+      imageUrls,
+    };
+  });
+}
+
+export async function getProductReviews(productId: string): Promise<ProductReview[]> {
+  return getProductReviewsInternal(productId, { maskNames: true });
+}
+
+export async function getProductReviewsForAdmin(productId: string): Promise<ProductReview[]> {
+  return getProductReviewsInternal(productId, { maskNames: false });
 }
 
 export async function incrementProductViewCount(productId: string) {
