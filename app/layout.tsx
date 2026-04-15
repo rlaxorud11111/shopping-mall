@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import Header from "./components/layout/Header";
 import ScrollToTopButton from "./components/layout/ScrollToTopButton";
 import { COMPANY_INFO } from "@/lib/sitePolicy";
@@ -11,10 +11,6 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
@@ -45,11 +41,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full bg-[#f7f7f5] text-slate-900">
+    <html lang="ko" className={`${geistSans.variable} h-full antialiased`}>
+      <body className="min-h-full bg-white text-slate-900">
         <Suspense fallback={<div className="h-[72px] border-b border-slate-200 bg-white" />}>
           <Header />
         </Suspense>
@@ -57,7 +50,7 @@ export default function RootLayout({
         <main className="page-container">{children}</main>
 
         <footer className="border-t border-slate-200 bg-white">
-          <div className="mx-auto grid w-full max-w-6xl gap-6 px-6 py-10 text-sm text-slate-700 md:grid-cols-2">
+          <div className="mx-auto grid w-full max-w-[1400px] gap-6 px-6 py-10 text-sm text-slate-700 lg:px-8 md:grid-cols-2">
             <div>
               <p className="text-base font-bold text-slate-900">고객센터 {COMPANY_INFO.csPhone}</p>
               <p className="mt-1 text-slate-500">운영시간 {COMPANY_INFO.csHours}</p>

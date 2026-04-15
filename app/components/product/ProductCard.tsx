@@ -32,7 +32,7 @@ export default function ProductCard({
             {displayBadge}
           </span>
 
-          <div className="aspect-[3/3.75] overflow-hidden">
+          <div className="aspect-[3/4.2] overflow-hidden">
             {image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={image} alt={name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]" />

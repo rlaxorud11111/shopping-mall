@@ -94,7 +94,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       </section>
 
       <section className="space-y-5 py-4">
-        <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
           {normalItems.map((product) => (
             <ProductCard key={product.id} {...product} />
           ))}

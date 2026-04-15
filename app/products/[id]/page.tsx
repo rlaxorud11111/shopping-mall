@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getProductById } from "@/lib/products";
+import { getProductById, getProductReviews } from "@/lib/products";
 import ProductImageGallery from "@/app/components/product/ProductImageGallery";
 import ProductDetailInfo from "@/app/components/product/ProductDetailInfo";
 import ProductDetailTabs from "@/app/components/product/ProductDetailTabs";
@@ -12,6 +12,7 @@ type ProductDetailPageProps = {
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
   const { id } = await params;
   const product = await getProductById(id);
+  const reviews = product ? await getProductReviews(id) : [];
 
   if (!product) {
     return (
@@ -28,14 +29,14 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   }
 
   return (
-    <section className="space-y-10 pb-6">
-      <Link href="/products" className="inline-flex text-sm font-semibold text-slate-700">
+    <section className="mx-auto w-full max-w-[1400px] space-y-14 bg-white px-6 pb-10 lg:px-8">
+      <Link href="/products" className="inline-flex text-sm font-medium text-slate-600 hover:text-slate-900">
         ← 상품 목록으로
       </Link>
 
-      <div className="grid gap-10 border-b border-slate-200 pb-10 lg:grid-cols-[1.2fr_0.8fr]">
+      <div className="grid gap-20 border-b border-slate-200 pb-12 lg:grid-cols-[1.2fr_0.8fr]">
         <div>
-          <ProductImageGallery images={product.images} mainImage={product.mainImage} productName={product.name} />
+          <ProductImageGallery images={product.galleryImages} mainImage={product.mainImage} productName={product.name} />
         </div>
 
         <div className="lg:pl-2">
@@ -44,7 +45,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
       </div>
 
       <ProductViewTracker productId={product.id} />
-      <ProductDetailTabs product={product} />
+      <ProductDetailTabs product={product} reviews={reviews} />
     </section>
   );
 }

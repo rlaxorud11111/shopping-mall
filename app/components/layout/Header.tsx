@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { megaMenuGroups } from "@/app/data/categories";
-import { getSupabaseClient } from "@/lib/supabase";
+import { getSupabaseClient, syncServerAuthCookie } from "@/lib/supabase";
 
 function SearchIcon() {
   return (
@@ -78,20 +78,10 @@ const primaryMenuItems = [
 
 export default function Header() {
   const [isMegaOpen, setIsMegaOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-
-  useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
-
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   useEffect(() => {
     const supabase = getSupabaseClient();
@@ -100,6 +90,7 @@ export default function Header() {
     const syncAuthState = async () => {
       const { data } = await supabase.auth.getSession();
       setIsLoggedIn(Boolean(data.session));
+      syncServerAuthCookie(data.session ?? null);
     };
 
     syncAuthState();
@@ -108,6 +99,7 @@ export default function Header() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setIsLoggedIn(Boolean(session));
+      syncServerAuthCookie(session ?? null);
     });
 
     return () => {
@@ -130,131 +122,101 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-[70] border-b border-slate-200 bg-white shadow-sm" onMouseLeave={() => setIsMegaOpen(false)}>
-      {isScrolled ? (
-        <div className="flex w-full items-center justify-between gap-4 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-4">
-            <Link href="/" className="whitespace-nowrap text-xl font-extrabold tracking-wide text-slate-900">
-              Mozae
-            </Link>
+    <header
+      className="sticky top-0 z-[70] border-b border-slate-200 bg-white"
+      onMouseLeave={() => {
+        setIsMegaOpen(false);
+      }}
+    >
+      <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-4 px-4 py-4 lg:px-8">
+        <div className="flex min-w-0 items-center gap-4">
+          <Link href="/" className="whitespace-nowrap text-2xl font-extrabold tracking-wide text-slate-900">
+            Mozae
+          </Link>
 
+          <button
+            type="button"
+            aria-label={isMegaOpen ? "카테고리 메뉴 닫기" : "카테고리 메뉴 열기"}
+            onClick={() => setIsMegaOpen((prev) => !prev)}
+            className="cursor-pointer rounded-md p-1 text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+          >
+            {isMegaOpen ? <CloseIcon /> : <CategoryIcon />}
+          </button>
+
+          <div className="hidden items-center gap-4 text-sm font-semibold lg:flex">
             <button
               type="button"
               aria-label={isMegaOpen ? "카테고리 메뉴 닫기" : "카테고리 메뉴 열기"}
               onClick={() => setIsMegaOpen((prev) => !prev)}
-              className="cursor-pointer rounded-md p-1 transition hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+              className="cursor-pointer rounded-md p-1 text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
             >
               {isMegaOpen ? <CloseIcon /> : <CategoryIcon />}
             </button>
 
-            <div className="hidden items-center gap-4 text-sm font-semibold text-slate-700 lg:flex">
-              <button
-                type="button"
-                aria-label={isMegaOpen ? "카테고리 메뉴 닫기" : "카테고리 메뉴 열기"}
-                onClick={() => setIsMegaOpen((prev) => !prev)}
-                className="cursor-pointer rounded-md p-1 transition hover:bg-slate-100 hover:text-slate-900"
+            {primaryMenuItems.map((item) => (
+              <Link
+                key={`header-${item.label}`}
+                href={item.href}
+                className={`whitespace-nowrap transition-colors hover:text-slate-900 ${
+                  isPrimaryActive(item) ? "font-semibold text-slate-900" : "text-slate-700"
+                }`}
               >
-                {isMegaOpen ? <CloseIcon /> : <CategoryIcon />}
-              </button>
-
-              {primaryMenuItems.map((item) => (
-                <Link
-                  key={`scrolled-${item.label}`}
-                  href={item.href}
-                  className={`whitespace-nowrap transition-colors hover:text-slate-900 ${
-                    isPrimaryActive(item) ? "font-semibold text-slate-900" : "text-slate-700"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-
-            <div className="flex items-center gap-2 text-slate-700">
-            <button
-              type="button"
-              aria-label="검색"
-              className="cursor-pointer rounded-full p-2 transition hover:bg-slate-100 hover:text-slate-900"
-            >
-              <SearchIcon />
-            </button>
-            <Link href="/cart" aria-label="장바구니" className="rounded-full p-2 transition hover:bg-slate-100 hover:text-slate-900">
-              <CartIcon />
-            </Link>
-            <button
-              type="button"
-              aria-label={isLoggedIn ? "마이페이지" : "로그인"}
-              onClick={handleMyPageClick}
-              className="rounded-full p-2 transition hover:bg-slate-100 hover:text-slate-900"
-            >
-              {isLoggedIn ? <UserIcon /> : <LoginIcon />}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="flex w-full items-center justify-between pl-10 pr-4 py-5">
-            <Link href="/" className="text-2xl font-extrabold tracking-wide text-slate-900">
-              Mozae
-            </Link>
-
-            <div className="flex items-center gap-4 text-slate-700">
-              <button
-                type="button"
-                aria-label="검색"
-                className="cursor-pointer rounded-full p-2 transition hover:bg-slate-100 hover:text-slate-900"
-              >
-                <SearchIcon />
-              </button>
-              <Link href="/cart" aria-label="장바구니" className="rounded-full p-2 transition hover:bg-slate-100 hover:text-slate-900">
-                <CartIcon />
+                {item.label}
               </Link>
-              <button
-                type="button"
-                aria-label={isLoggedIn ? "마이페이지" : "로그인"}
-                onClick={handleMyPageClick}
-                className="rounded-full p-2 transition hover:bg-slate-100 hover:text-slate-900"
-              >
-                {isLoggedIn ? <UserIcon /> : <LoginIcon />}
-              </button>
+            ))}
 
-            </div>
+            <Link href="/qna" className="whitespace-nowrap text-slate-700 transition-colors hover:text-slate-900">
+              커뮤니티
+            </Link>
+
           </div>
 
-          <div className="border-t border-slate-200">
-            <div className="flex w-full items-center gap-6 overflow-x-auto px-4 py-3 text-sm font-semibold text-slate-700">
-              <button
-                type="button"
-                aria-label={isMegaOpen ? "카테고리 메뉴 닫기" : "카테고리 메뉴 열기"}
-                onClick={() => setIsMegaOpen((prev) => !prev)}
-                className="cursor-pointer rounded-md p-1 transition hover:bg-slate-100 hover:text-slate-900"
-              >
-                {isMegaOpen ? <CloseIcon /> : <CategoryIcon />}
-              </button>
+        </div>
 
-              {primaryMenuItems.map((item) => (
-                <Link
-                  key={`default-${item.label}`}
-                  href={item.href}
-                  className={`whitespace-nowrap transition-colors hover:text-slate-900 ${
-                    isPrimaryActive(item) ? "font-semibold text-slate-900" : "text-slate-700"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
+        <div className="flex items-center gap-2 text-slate-700">
+          <button type="button" aria-label="검색" className="cursor-pointer rounded-full p-2 transition-colors hover:bg-slate-100 hover:text-slate-900">
+            <SearchIcon />
+          </button>
+          <Link href="/cart" aria-label="장바구니" className="rounded-full p-2 transition-colors hover:bg-slate-100 hover:text-slate-900">
+            <CartIcon />
+          </Link>
+          <button
+            type="button"
+            aria-label={isLoggedIn ? "마이페이지" : "로그인"}
+            onClick={handleMyPageClick}
+            className="rounded-full p-2 transition-colors hover:bg-slate-100 hover:text-slate-900"
+          >
+            {isLoggedIn ? <UserIcon /> : <LoginIcon />}
+          </button>
+        </div>
+      </div>
+
+      <div className="border-t border-slate-200 lg:hidden">
+        <div className="mx-auto flex w-full max-w-[1400px] items-center gap-6 overflow-x-auto px-4 py-3 text-sm font-semibold text-slate-700 lg:px-8">
+          {primaryMenuItems.map((item) => (
+            <Link
+              key={`mobile-${item.label}`}
+              href={item.href}
+              className={`whitespace-nowrap transition-colors hover:text-slate-900 ${
+                isPrimaryActive(item) ? "font-semibold text-slate-900" : "text-slate-700"
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
+          <Link href="/qna" className="whitespace-nowrap transition-colors hover:text-slate-900">
+            커뮤니티
+          </Link>
+        </div>
+
+      </div>
 
       <div
-        className={`absolute left-0 top-full z-[80] w-full bg-white shadow-xl transition duration-200 ${
-          isMegaOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0"
+        className={`absolute left-0 top-full z-[80] w-full bg-white shadow-xl transition-opacity duration-200 ${
+          isMegaOpen ? "visible opacity-100" : "invisible opacity-0"
         }`}
       >
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-8 px-4 py-8 md:grid-cols-3 xl:grid-cols-6">
+        <div className="mx-auto grid w-full max-w-[1400px] grid-cols-2 gap-8 px-4 py-8 lg:px-8 md:grid-cols-3 xl:grid-cols-6">
           {megaMenuGroups.map((group) => (
             <div key={group.title} className="space-y-3">
               <p className="text-base font-bold text-slate-900">{group.title}</p>
@@ -273,6 +235,27 @@ export default function Header() {
               </ul>
             </div>
           ))}
+
+          <div className="space-y-3">
+            <p className="text-base font-bold text-slate-900">커뮤니티</p>
+            <ul className="space-y-2 text-sm text-slate-600">
+              <li>
+                <Link href="/qna" onClick={() => setIsMegaOpen(false)} className="inline-block transition-colors hover:text-slate-900">
+                  Q&amp;A
+                </Link>
+              </li>
+              <li>
+                <Link href="/reviews" onClick={() => setIsMegaOpen(false)} className="inline-block transition-colors hover:text-slate-900">
+                  리뷰게시판
+                </Link>
+              </li>
+              <li>
+                <Link href="/photo-reviews" onClick={() => setIsMegaOpen(false)} className="inline-block transition-colors hover:text-slate-900">
+                  포토리뷰
+                </Link>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </header>
