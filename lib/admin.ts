@@ -74,7 +74,7 @@ export type AdminOrderDetailItem = {
 export type AdminMemberListItem = {
   id: string;
   email: string;
-  role: "admin" | "user";
+  role: "admin" | "seller" | "user";
   displayName: string;
   createdAt: string | null;
   lastSignInAt: string | null;
@@ -229,6 +229,8 @@ export type UpdateAdminProductInput = {
   detailImageUrl?: string;
   isVisible: boolean;
 };
+
+export type CreateAdminProductInput = UpdateAdminProductInput;
 
 async function getAdminSupabaseClient() {
   await requireAdmin();
@@ -416,7 +418,7 @@ export async function getAdminMembers(filters?: AdminMemberListFilters): Promise
     return {
       id: user.id,
       email: user.email ?? "(이메일 없음)",
-      role: (profile?.role === "admin" ? "admin" : "user") as "admin" | "user",
+      role: (profile?.role === "admin" || profile?.role === "seller" ? profile.role : "user") as "admin" | "seller" | "user",
       displayName: profile?.displayName || metadataName || "회원",
       createdAt: user.created_at,
       lastSignInAt: user.last_sign_in_at,
@@ -430,7 +432,7 @@ export async function getAdminMembers(filters?: AdminMemberListFilters): Promise
     members = members.filter((member) => member.email.toLowerCase().includes(q) || member.displayName.toLowerCase().includes(q));
   }
 
-  if (filters?.role === "admin" || filters?.role === "user") {
+  if (filters?.role === "admin" || filters?.role === "seller" || filters?.role === "user") {
     members = members.filter((member) => member.role === filters.role);
   }
 
@@ -479,7 +481,7 @@ export async function getAdminMemberOrders(memberId: string, limit = 20): Promis
   }));
 }
 
-export async function updateAdminMemberRole(memberId: string, role: "admin" | "user") {
+export async function updateAdminMemberRole(memberId: string, role: "admin" | "seller" | "user") {
   await requireAdmin();
 
   const supabase = await createServerSupabaseClient();
@@ -1655,6 +1657,44 @@ export async function getAdminProductById(id: string): Promise<AdminProductDetai
     isVisible: data.is_visible === true,
     createdAt: data.created_at,
   };
+}
+
+export async function createAdminProduct(input: CreateAdminProductInput) {
+  const supabase = await getAdminSupabaseClient();
+
+  const { data, error } = await supabase
+    .from("products")
+    .insert({
+      name: input.name,
+      brand: input.brand,
+      category: input.category,
+      subcategory: input.subcategory || null,
+      price: input.price,
+      sale_price: input.salePrice,
+      description: input.description || null,
+      image_url: input.imageUrl || null,
+      is_visible: input.isVisible,
+    })
+    .select("id")
+    .single();
+
+  if (error || !data?.id) {
+    throw new Error(`상품 등록 실패: ${error?.message ?? "id를 반환하지 못했습니다."}`);
+  }
+
+  if (input.detailImageUrl) {
+    const { error: detailInsertError } = await supabase.from("product_images").insert({
+      product_id: data.id,
+      image_url: input.detailImageUrl,
+      is_main: false,
+    });
+
+    if (detailInsertError) {
+      throw new Error(`상세 이미지 등록 실패: ${detailInsertError.message}`);
+    }
+  }
+
+  return data.id;
 }
 
 export async function updateAdminProduct(id: string, input: UpdateAdminProductInput) {

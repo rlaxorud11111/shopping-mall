@@ -11,6 +11,7 @@ export type DbProduct = {
   sale_price?: number | null;
   description: string | null;
   image_url: string | null;
+  hover_image_url?: string | null;
   badge: string | null;
   is_best: boolean | null;
   sales_count: number | null;
@@ -37,6 +38,7 @@ export type UiProduct = {
   description: string;
   badge?: string;
   image?: string;
+  hoverImage?: string;
   sizeRange: string;
   keyword: string;
   tags: string[];
@@ -190,6 +192,12 @@ export function mapDbProductToUi(product: DbProduct): UiProduct {
   const salePrice = typeof product.sale_price === "number" && product.sale_price > 0 ? product.sale_price : undefined;
   const tags = parseTextList(product.tags);
   const colorLabels = parseTextList(product.color_labels);
+  const parsedImageUrls = parseImageUrlField(product.image_url);
+  const primaryImage = parsedImageUrls[0] ?? product.image_url ?? undefined;
+  const hoverImage =
+    (typeof product.hover_image_url === "string" && product.hover_image_url.trim().length > 0 ? product.hover_image_url.trim() : undefined) ??
+    parsedImageUrls[1] ??
+    undefined;
 
   const reviewCount = typeof product.review_count === "number" && product.review_count > 0 ? product.review_count : getFallbackReviewCount(product);
   const rating = getFallbackRating({ id: product.id, review_count: reviewCount });
@@ -213,7 +221,8 @@ export function mapDbProductToUi(product: DbProduct): UiProduct {
     salePriceLabel: salePrice ? toPriceLabel(salePrice) : undefined,
     description: product.description ?? "상품 설명 준비중",
     badge: resolvedBadge,
-    image: product.image_url ?? undefined,
+    image: primaryImage,
+    hoverImage,
     sizeRange: product.size_range?.trim() || getFallbackSizeRange(product.category),
     keyword: tags[0] ?? product.category,
     tags,

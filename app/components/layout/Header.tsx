@@ -128,7 +128,7 @@ export default function Header() {
         setIsMegaOpen(false);
       }}
     >
-      <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-4 px-4 py-4 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1800px] items-center justify-between gap-4 px-4 py-4 lg:px-8">
         <div className="flex min-w-0 items-center gap-4">
           <Link href="/" className="whitespace-nowrap text-2xl font-extrabold tracking-wide text-slate-900">
             Mozae
@@ -192,7 +192,7 @@ export default function Header() {
       </div>
 
       <div className="border-t border-slate-200 lg:hidden">
-        <div className="mx-auto flex w-full max-w-[1400px] items-center gap-6 overflow-x-auto px-4 py-3 text-sm font-semibold text-slate-700 lg:px-8">
+        <div className="mx-auto flex w-full max-w-[1800px] items-center gap-6 overflow-x-auto px-4 py-3 text-sm font-semibold text-slate-700 lg:px-8">
           {primaryMenuItems.map((item) => (
             <Link
               key={`mobile-${item.label}`}
@@ -216,7 +216,7 @@ export default function Header() {
           isMegaOpen ? "visible opacity-100" : "invisible opacity-0"
         }`}
       >
-        <div className="mx-auto grid w-full max-w-[1400px] grid-cols-2 gap-8 px-4 py-8 lg:px-8 md:grid-cols-3 xl:grid-cols-6">
+        <div className="mx-auto grid w-full max-w-[1800px] grid-cols-2 gap-8 px-4 py-8 lg:px-8 md:grid-cols-3 xl:grid-cols-6">
           {megaMenuGroups.map((group) => (
             <div key={group.title} className="space-y-3">
               <p className="text-base font-bold text-slate-900">{group.title}</p>

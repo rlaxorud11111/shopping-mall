@@ -37,13 +37,13 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   ];
 
   return (
-    <section className="space-y-14 bg-white pt-16 pb-6">
-      <section className="space-y-8 pb-2">
+    <section className="space-y-10 bg-white pt-10 pb-6">
+      <section className="space-y-5 pb-1">
         <div className="text-center">
-          <h1 className="text-2xl font-medium text-slate-900">{selectedCategory?.title ?? "전체 상품"}</h1>
+          <h1 className="text-xl font-medium text-slate-900">{selectedCategory?.title ?? "전체 상품"}</h1>
 
           {selectedCategory ? (
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
               {selectedCategory.items.map((item, index) => (
                 <div key={item.slug} className="flex items-center gap-2">
                   <Link
@@ -61,7 +61,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 text-xs">
           <p className="text-slate-500">총 {uniqueProducts.length}개 상품</p>
 
           <div className="flex flex-wrap items-center gap-2 text-slate-500">
@@ -86,15 +86,15 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
         </div>
       </section>
 
-      <section className="space-y-2 py-4">
+      <section className="space-y-2 py-3">
         <div className="text-center">
-          <h2 className="text-2xl font-medium uppercase tracking-[0.18em] text-slate-900">BEST 상품</h2>
+          <h2 className="text-base font-semibold tracking-[0.08em] text-slate-900">BEST 상품</h2>
         </div>
         <BestItemsSlider key={`${currentCategory ?? "all"}-${currentSubcategory ?? "all"}`} items={bestItems} />
       </section>
 
-      <section className="space-y-5 py-4">
-        <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+      <section className="space-y-4 py-3">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-16 md:grid-cols-3 xl:grid-cols-4">
           {normalItems.map((product) => (
             <ProductCard key={product.id} {...product} />
           ))}

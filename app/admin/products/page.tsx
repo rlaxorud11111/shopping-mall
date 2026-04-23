@@ -1,3 +1,4 @@
+import Link from "next/link";
 import AdminProductTable from "@/app/components/admin/AdminProductTable";
 import { getAdminProductCategories, getAdminProducts } from "@/lib/admin";
 
@@ -25,9 +26,14 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
 
   return (
     <section className="space-y-5">
-      <div>
-        <h2 className="text-2xl font-semibold text-slate-900">상품 관리</h2>
-        <p className="mt-1 text-sm text-slate-500">상품 검색, 카테고리/노출 필터, 정렬 기준으로 상품 목록을 확인할 수 있습니다.</p>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-semibold text-slate-900">상품 관리</h2>
+          <p className="mt-1 text-sm text-slate-500">상품 검색, 카테고리/노출 필터, 정렬 기준으로 상품 목록을 확인할 수 있습니다.</p>
+        </div>
+        <Link href="/admin/products/new" className="inline-flex h-10 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-black">
+          상품 등록
+        </Link>
       </div>
 
       <form className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-[1fr_180px_160px_180px_auto] md:items-end">

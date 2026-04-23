@@ -23,7 +23,7 @@ async function updateMemberRoleAction(q: string, roleFilter: string, sort: strin
   if (roleFilter && roleFilter !== "all") query.set("role", roleFilter);
   if (sort && sort !== "newest") query.set("sort", sort);
 
-  if (role !== "admin" && role !== "user") {
+  if (role !== "admin" && role !== "seller" && role !== "user") {
     query.set("error", "invalid-role");
     redirect(`/admin/members${query.toString() ? `?${query.toString()}` : ""}`);
   }
@@ -87,7 +87,7 @@ export default async function AdminMembersPage({ searchParams }: AdminMembersPag
     <section className="space-y-5">
       <div>
         <h2 className="text-2xl font-semibold text-slate-900">회원 관리</h2>
-        <p className="mt-1 text-sm text-slate-500">회원 목록 조회, 주문 내역 조회, 강제 탈퇴, 권한 변경(admin/user)을 수행합니다.</p>
+        <p className="mt-1 text-sm text-slate-500">회원 목록 조회, 주문 내역 조회, 강제 탈퇴, 권한 변경(admin/seller/user)을 수행합니다.</p>
       </div>
 
       {isSaved ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">회원 정보가 반영되었습니다.</p> : null}
@@ -119,6 +119,7 @@ export default async function AdminMembersPage({ searchParams }: AdminMembersPag
           >
             <option value="all">전체</option>
             <option value="admin">admin</option>
+            <option value="seller">seller</option>
             <option value="user">user</option>
           </select>
         </div>

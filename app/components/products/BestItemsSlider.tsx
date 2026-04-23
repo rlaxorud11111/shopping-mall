@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { toKoreanCategoryLabel, type UiProduct } from "@/lib/products";
+import ProductCard from "@/app/components/product/ProductCard";
+import { type UiProduct } from "@/lib/products";
 
 type BestItemsSliderProps = {
   items: UiProduct[];
@@ -66,8 +66,8 @@ export default function BestItemsSlider({ items }: BestItemsSliderProps) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end gap-2">
+    <div className="space-y-3">
+      <div className="flex justify-end gap-1.5">
         <button
           type="button"
           onClick={handlePrev}
@@ -99,32 +99,8 @@ export default function BestItemsSlider({ items }: BestItemsSliderProps) {
           onTransitionEnd={handleTransitionEnd}
         >
           {extendedItems.map((item, idx) => (
-            <article key={`${item.id}-${idx}`} className="group w-1/4 shrink-0 px-2">
-              <Link href={`/products/${item.id}`} className="block">
-                <div className="relative overflow-hidden bg-slate-100">
-                  <span className="absolute left-2 top-2 z-10 rounded bg-black px-2 py-1 text-[10px] font-medium tracking-wide text-white">BEST</span>
-                  <div className="aspect-[3/4] overflow-hidden transition duration-300 group-hover:scale-[1.02]">
-                    {item.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-center">
-                        <p className="text-[11px] font-semibold tracking-[0.16em] text-slate-500">CURATED BEST</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-3">
-                  <p className="text-[11px] font-semibold tracking-[0.14em] text-slate-500">{item.brand}</p>
-                  <h3 className="mt-1 text-sm font-medium leading-5 text-slate-900">{item.name}</h3>
-                  <p className="mt-1 text-lg font-semibold text-slate-900">{item.priceLabel}</p>
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>리뷰 {item.reviewCount}</span>
-                    <span>{toKoreanCategoryLabel(item.subcategory || item.keyword)}</span>
-                  </div>
-                </div>
-              </Link>
+            <article key={`${item.id}-${idx}`} className="w-1/4 shrink-0 px-1.5">
+              <ProductCard {...item} badge={item.badge ?? "BEST"} />
             </article>
           ))}
         </div>

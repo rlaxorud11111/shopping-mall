@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { toKoreanCategoryLabel, type UiProduct } from "@/lib/products";
+import ProductCard from "@/app/components/product/ProductCard";
+import type { UiProduct } from "@/lib/products";
 
 type FeaturedSliderProps = {
   items: UiProduct[];
@@ -20,9 +20,7 @@ export default function FeaturedSlider({ items }: FeaturedSliderProps) {
 
   const featuredItems = items.slice(0, 8);
 
-  const extendedItems = useMemo(() => {
-    return [...featuredItems, ...featuredItems.slice(0, VISIBLE_COUNT)];
-  }, [featuredItems]);
+  const extendedItems = useMemo(() => [...featuredItems, ...featuredItems.slice(0, VISIBLE_COUNT)], [featuredItems]);
 
   const pageCount = featuredItems.length;
 
@@ -91,11 +89,10 @@ export default function FeaturedSlider({ items }: FeaturedSliderProps) {
   }
 
   return (
-    <section className="space-y-6 py-16">
+    <section className="space-y-5 py-12">
       <div className="relative text-center">
-        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-slate-500">신상품</p>
-        <h2 className="mt-2 text-[28px] font-semibold uppercase tracking-[0.14em] text-slate-900">NEW ITEMS</h2>
-        <p className="mt-2 text-[13px] text-slate-500">매일 업데이트 되는 신상품</p>
+        <p className="text-[10px] font-medium tracking-[0.14em] text-slate-400">신상품</p>
+        <h2 className="mt-1 text-base font-semibold tracking-[0.08em] text-slate-900">NEW ITEMS</h2>
 
         <div className="absolute right-0 top-1/2 hidden -translate-y-1/2 items-center gap-1.5 md:flex">
           <button
@@ -121,44 +118,21 @@ export default function FeaturedSlider({ items }: FeaturedSliderProps) {
         </div>
       </div>
 
-      <div className="overflow-hidden">
+      <div className="overflow-hidden py-1">
         <div
           className={`flex ${withTransition ? "transition-transform duration-500" : ""}`}
           style={{ transform: `translateX(-${(index * 100) / VISIBLE_COUNT}%)` }}
           onTransitionEnd={handleTransitionEnd}
         >
           {extendedItems.map((item, idx) => (
-            <article key={`${item.id}-${idx}`} className="group w-1/4 shrink-0 px-2.5">
-              <Link href={`/products/${item.id}`} className="block">
-                <div className="relative overflow-hidden bg-slate-100">
-                  <span className="absolute left-3 top-3 z-10 rounded-sm bg-black px-2 py-1 text-[9px] font-semibold tracking-[0.12em] text-white">NEW</span>
-                  <div className="aspect-[3/4] overflow-hidden transition duration-300 group-hover:scale-[1.02]">
-                    {item.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-center">
-                        <p className="text-[10px] font-semibold tracking-[0.14em] text-slate-500">MOZAE EDIT</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-2.5 px-0.5">
-                  <h3 className="text-[13px] font-medium leading-5 text-slate-900">{item.name}</h3>
-                  <p className="mt-1 text-[17px] font-semibold text-slate-900">{item.priceLabel}</p>
-                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>리뷰 {item.reviewCount}</span>
-                    <span>{toKoreanCategoryLabel(item.subcategory || item.keyword)}</span>
-                  </div>
-                </div>
-              </Link>
+            <article key={`${item.id}-${idx}`} className="w-1/4 shrink-0 px-1.5">
+              <ProductCard {...item} badge={item.badge ?? "NEW"} />
             </article>
           ))}
         </div>
       </div>
 
-      <div className="flex items-center justify-center gap-1.5 pt-1">
+      <div className="flex items-center justify-center gap-1.5 pt-0.5">
         {featuredItems.map((_, dotIndex) => (
           <button
             key={dotIndex}
@@ -169,9 +143,7 @@ export default function FeaturedSlider({ items }: FeaturedSliderProps) {
               setWithTransition(true);
               setIndex(dotIndex);
             }}
-            className={`h-[3px] rounded-full transition-all ${
-              dotIndex === (index % pageCount) ? "w-7 bg-slate-900" : "w-4 bg-slate-300"
-            }`}
+            className={`h-[3px] rounded-full transition-all ${dotIndex === (index % pageCount) ? "w-7 bg-slate-900" : "w-4 bg-slate-300"}`}
             aria-label={`${dotIndex + 1}번 인기상품으로 이동`}
           />
         ))}

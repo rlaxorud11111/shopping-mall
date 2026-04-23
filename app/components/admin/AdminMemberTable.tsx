@@ -53,6 +53,7 @@ export default function AdminMemberTable({ members, onChangeRole, onForceDelete 
                     className="h-8 rounded-md border border-slate-300 px-2 text-xs text-slate-700 outline-none focus:border-slate-500"
                   >
                     <option value="user">user</option>
+                    <option value="seller">seller</option>
                     <option value="admin">admin</option>
                   </select>
                   <button type="submit" className="h-8 rounded-md border border-slate-300 px-2 text-xs text-slate-700 hover:bg-slate-100">

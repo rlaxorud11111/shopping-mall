@@ -7,9 +7,9 @@ import { COMPANY_INFO } from "@/lib/sitePolicy";
 
 function HomeSectionTitle({ title, description }: { title: string; description: string }) {
   return (
-    <div className="text-center">
-      <h2 className="text-2xl font-semibold uppercase tracking-[0.18em] text-slate-900">{title}</h2>
-      <p className="mt-3 text-sm text-slate-500">{description}</p>
+    <div className="space-y-1 text-center">
+      <h2 className="text-lg font-semibold tracking-[0.08em] text-slate-900">{title}</h2>
+      <p className="text-xs text-slate-500">{description}</p>
     </div>
   );
 }
@@ -43,10 +43,10 @@ export default async function HomePage() {
 
       <FeaturedSlider items={newArrivalProducts.slice(0, 8)} />
 
-      <section className="space-y-7 py-16">
+      <section className="space-y-5 py-12">
         <HomeSectionTitle title="BEST 상품" description="이번 주 실시간 인기 상품" />
         {bestItems.length > 0 ? (
-          <div className="grid gap-x-5 gap-y-10 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-16 md:grid-cols-3 xl:grid-cols-4">
             {bestItems.map((item) => (
               <ProductCard key={item.id} {...item} />
             ))}

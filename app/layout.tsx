@@ -50,7 +50,7 @@ export default function RootLayout({
         <main className="page-container">{children}</main>
 
         <footer className="border-t border-slate-200 bg-white">
-          <div className="mx-auto grid w-full max-w-[1400px] gap-6 px-6 py-10 text-sm text-slate-700 lg:px-8 md:grid-cols-2">
+          <div className="mx-auto grid w-full max-w-[1800px] gap-6 px-6 py-10 text-sm text-slate-700 lg:px-8 md:grid-cols-2">
             <div>
               <p className="text-base font-bold text-slate-900">고객센터 {COMPANY_INFO.csPhone}</p>
               <p className="mt-1 text-slate-500">운영시간 {COMPANY_INFO.csHours}</p>
